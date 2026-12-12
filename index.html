@@ -165,9 +165,9 @@ async function loadCatalog() {
 async function doSearch(q) {
   $("list").innerHTML = `<div class="msg">🔍 Dhundh raha hu…</div>`;
   try {
-    const d = await api("/v1/search?q=" + encodeURIComponent(q));
+    const d = await api("/v1/search?q=" + encodeURIComponent(q) + "&page=1");
     showGrid(d.results || [], "Kuch nahi mila. Spelling check karo.");
-  } catch(e) { $("list").innerHTML = `<div class="msg">❌ Search fail hua. Dobara try karo.</div>`; }
+  } catch(e) { $("list").innerHTML = `<div class="msg">❌ Search fail hua.<br><small>${esc(e.message)}</small></div>`; }
 }
 
 $("chips").addEventListener("click", (e) => {
