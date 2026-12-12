@@ -197,7 +197,7 @@ nav svg{width:22px;height:22px;fill:currentColor}
 </nav>
 
 <div id="player">
-  <div id="pbar"><b id="ptitle"></b><span><button id="pfs">⛶ Full</button><button id="pclose">✕ Close</button></span></div>
+  <div id="pbar"><b id="ptitle"></b><span><button id="pnext" class="hidden">⏭ Next</button><button id="pfs">⛶ Full</button><button id="pclose">✕ Close</button></span></div>
   <button id="fsx">✕ Exit full</button>
   <iframe id="pframe" class="hidden" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe>
   <video id="pvid" class="hidden" controls playsinline></video>
@@ -502,21 +502,28 @@ async function renderDetails(id) {
       <div class="row2"><img class="pos" id="dimg" src="${esc(big)}" referrerpolicy="no-referrer" alt="">
         <div style="min-width:0;flex:1"><h1>${esc(t.title)}</h1>
           <div class="meta2"><span class="pill2 r">⭐ ${esc(t.imdb_rating || "-")}</span><span class="pill2">${esc(t.year)}</span><span class="pill2">${esc(t.rated || "NR")}</span><span class="pill2">${esc(t.runtime || "-")}</span></div></div></div></div>
-    <div class="acts"><button class="pbtn" id="playbtn">▶ Play</button><button class="obtn ${isSaved(t.imdb_id) ? "on" : ""}" id="wbtn">${isSaved(t.imdb_id) ? "✓ Saved" : "＋ Watchlist"}</button></div>
+    <div class="acts"><button class="pbtn" id="playbtn">▶ Play</button><button class="obtn hidden" id="tbtn">🎬 Trailer</button><button class="obtn ${isSaved(t.imdb_id) ? "on" : ""}" id="wbtn">${isSaved(t.imdb_id) ? "✓ Saved" : "＋ Watchlist"}</button></div>
     <div id="dmsg" class="err" style="padding:0 16px"></div>
     ${genres.length ? `<div class="genres">${genres.map((g) => `<span>${esc(g)}</span>`).join("")}</div>` : ""}
     <div class="plot"><div class="clamp" id="plotc">${esc(plot)}</div>${plot.length > 180 ? `<a id="plotm">Aur padho ▾</a>` : ""}</div>
     <div class="crew"><b>Director:</b> ${esc(t.director || "-")}<br><b>Cast:</b> ${esc(t.actors || "-")}</div>
     <div id="castbox"></div>
-    <div id="sbox"></div><div style="height:30px"></div>`;
+    <div id="sbox"></div><div id="simbox"></div><div style="height:30px"></div>`;
+  $("app").onclick = (e) => { const c = e.target.closest("[data-id]"); if (c) go({ t: "details", id: c.dataset.id }); };
   $("playbtn").onclick = () => play(t.type === "series" ? 1 : 0, t.type === "series" ? 1 : 0);
   $("wbtn").onclick = () => { const on = toggleSaved(t); const b = $("wbtn"); b.textContent = on ? "✓ Saved" : "＋ Watchlist"; b.classList.toggle("on", on); hap("medium"); toast(on ? "Watchlist me add hua" : "Watchlist se hata diya"); };
   const pm = $("plotm"); if (pm) pm.onclick = () => { const c = $("plotc"); const open = c.style.webkitLineClamp === "unset"; c.style.webkitLineClamp = open ? "4" : "unset"; pm.textContent = open ? "Aur padho ▾" : "Kam dikhao ▴"; };
   if (t.tmdb_id) api(`/v1/extras/${t.type === "series" ? "tv" : "movie"}/${t.tmdb_id}`).then((x) => {
     if (curT !== t) return;
     if (x.poster && $("dimg")) { $("dimg").src = x.poster; $("dbg").src = x.poster; }
+    if (x.trailer_key && $("tbtn")) { $("tbtn").classList.remove("hidden"); $("tbtn").onclick = () => openTrailer(x.trailer_key); }
     const cast = (x.cast || []).filter((c) => c.name);
     if (cast.length && $("castbox")) $("castbox").innerHTML = `<div class="sec"><b>Cast</b></div><div class="cast">${cast.map((c) => `<div class="cm"><div class="ph">${c.photo ? `<img src="${esc(c.photo)}" referrerpolicy="no-referrer" alt="">` : esc(c.name[0])}</div><b>${esc(c.name)}</b>${c.character ? `<small>${esc(c.character)}</small>` : ""}</div>`).join("")}</div>`;
+  }).catch(() => {});
+  if (t.tmdb_id) api(`/v1/similar/${t.type === "series" ? "tv" : "movie"}/${t.tmdb_id}`).then((d) => {
+    const list = (d.results || []).filter((i) => good(i.poster) && i.imdb_id !== t.imdb_id);
+    if (curT !== t || !list.length || !$("simbox")) return;
+    $("simbox").innerHTML = `<div class="sec"><b>Aapko ye bhi pasand aayega</b></div>` + rowHtml(list);
   }).catch(() => {});
   if (t.type === "series") {
     try {
@@ -541,6 +548,31 @@ async function loadEps() {
 
 // ======================= PLAYER =======================
 let hls = null;
+let cur = { s: 0, e: 0 };
+function openTrailer(key) {
+  const fr = $("pframe"), vd = $("pvid");
+  vd.pause(); vd.removeAttribute("src"); vd.classList.add("hidden");
+  if (hls) { hls.destroy(); hls = null; }
+  fr.classList.remove("hidden");
+  fr.src = "https://www.youtube.com/embed/" + key + "?autoplay=1&rel=0&playsinline=1";
+  $("ptitle").textContent = curT.title + " • Trailer";
+  $("pnext").classList.add("hidden");
+  $("player").classList.add("on");
+  if (tg) tg.BackButton.show();
+  hap("medium");
+}
+async function nextEp() {
+  if (!curT || curT.type !== "series") return;
+  try {
+    const d = await api(`/v1/title/${curT.imdb_id}/episodes?season=${cur.s}`);
+    const nxt = (d.episodes || []).map((x) => x.episode).sort((a, b) => a - b).find((n) => n > cur.e);
+    if (nxt) return play(cur.s, nxt);
+    const d2 = await api(`/v1/title/${curT.imdb_id}/episodes?season=${cur.s + 1}`).catch(() => null);
+    const first = d2 && (d2.episodes || []).map((x) => x.episode).sort((a, b) => a - b)[0];
+    if (first) return play(cur.s + 1, first);
+    toast("Ye last episode tha");
+  } catch (e) { toast("Agla episode nahi mila"); }
+}
 async function play(s, e) {
   const t = curT;
   if (!t.tmdb_id) { $("dmsg") && ($("dmsg").textContent = "TMDB ID missing"); return; }
@@ -550,6 +582,7 @@ async function play(s, e) {
   try { p = t.type === "series" ? await api(`/v1/play/tv/${t.tmdb_id}/${s}/${e}`) : await api(`/v1/play/movie/${t.tmdb_id}`); }
   catch (err) { $("dmsg") && ($("dmsg").textContent = "Play fail: " + err.message); return; }
   addContinue(t, s, e); addHistory(t);
+  cur = { s, e }; $("pnext").classList.toggle("hidden", t.type !== "series");
   $("ptitle").textContent = t.title + (t.type === "series" ? ` • S${s}E${e}` : "");
   const fr = $("pframe"), vd = $("pvid");
   fr.classList.add("hidden"); vd.classList.add("hidden"); fr.src = "about:blank"; vd.removeAttribute("src");
@@ -570,6 +603,7 @@ function closePlayer() {
   if (tg && !stack.length) tg.BackButton.hide();
 }
 $("pclose").onclick = closePlayer;
+$("pnext").onclick = nextEp;
 
 // ---------- full screen ----------
 const canTgFs = () => !!(tg && tg.isVersionAtLeast && tg.isVersionAtLeast("8.0"));
