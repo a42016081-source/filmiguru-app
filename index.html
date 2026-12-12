@@ -120,6 +120,14 @@ nav svg{width:24px;height:24px;fill:currentColor}
 #pvid{flex:1;width:100%;background:#000}
 #pnote{padding:8px 14px 14px;color:var(--muted);font-size:12.5px;background:#0b0b10}
 #ad-slot{display:flex;justify-content:center;overflow:hidden;margin:18px 0 0}
+
+/* ---------- full screen ---------- */
+#fsx{display:none;position:absolute;top:12px;right:12px;z-index:2;background:#000a;color:#fff;border:0;border-radius:10px;padding:8px 12px;font-size:13px}
+#player.fs{right:auto;bottom:auto}
+#player.fs #fsx{display:block}
+#player.fs #pbar,#player.fs #pnote{display:none}
+#player.fs.rot{transform-origin:0 0;transform:rotate(90deg)}
+#player.fs #pframe,#player.fs #pvid{min-height:0}
 </style>
 </head>
 <body>
@@ -133,7 +141,8 @@ nav svg{width:24px;height:24px;fill:currentColor}
 </nav>
 
 <div id="player">
-  <div id="pbar"><b id="ptitle"></b><span><button id="pext">Browser me kholo</button><button id="pclose">✕ Close</button></span></div>
+  <div id="pbar"><b id="ptitle"></b><span><button id="pfs">⛶ Full</button><button id="pext">Browser me kholo</button><button id="pclose">✕ Close</button></span></div>
+  <button id="fsx">✕ Exit full</button>
   <iframe id="pframe" class="hidden" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe>
   <video id="pvid" class="hidden" controls playsinline></video>
   <div id="pnote">Video na chale ya black screen aaye to "Browser me kholo" dabao.</div>
@@ -236,6 +245,7 @@ const stack = [];            // {t:"search"} | {t:"details", id}
 let homeScroll = 0;
 function go(entry) { if (!stack.length && tab === "home") homeScroll = window.scrollY; stack.push(entry); render(); window.scrollTo(0, 0); }
 function back() {
+  if ($("player").classList.contains("fs")) { setFs(false); return; }
   if ($("player").classList.contains("on")) { closePlayer(); return; }
   if (stack.length) { stack.pop(); render(); window.scrollTo(0, stack.length ? 0 : homeScroll); }
 }
@@ -454,11 +464,48 @@ async function play(s, e) {
   if (tg) tg.BackButton.show();
 }
 function closePlayer() {
+  setFs(false);
   $("player").classList.remove("on"); $("pframe").src = "about:blank";
   const v = $("pvid"); v.pause(); v.removeAttribute("src"); if (hls) { hls.destroy(); hls = null; }
   if (tg && !stack.length) tg.BackButton.hide();
 }
 $("pclose").onclick = closePlayer;
+
+// ---------- full screen ----------
+const canTgFs = () => !!(tg && tg.isVersionAtLeast && tg.isVersionAtLeast("8.0"));
+function layoutFs() {
+  const p = $("player");
+  if (!p.classList.contains("fs")) { p.classList.remove("rot"); p.style.cssText = ""; return; }
+  const mobile = !tg || !tg.platform || tg.platform === "unknown" || /android|ios/.test(tg.platform);
+  const rot = mobile && innerHeight > innerWidth;
+  // Telegram ke upar wale buttons video ko na dhakein
+  const top = canTgFs() && tg.isFullscreen ? (tg.safeAreaInset?.top || 0) + (tg.contentSafeAreaInset?.top || 0) : 0;
+  p.classList.toggle("rot", rot);
+  p.style.top = top + "px";
+  p.style.left = rot ? innerWidth + "px" : "0";
+  p.style.width = (rot ? innerHeight - top : innerWidth) + "px";
+  p.style.height = (rot ? innerWidth : innerHeight - top) + "px";
+}
+function setFs(on) {
+  const p = $("player");
+  if (on === p.classList.contains("fs")) return;
+  p.classList.toggle("fs", on);
+  if (canTgFs()) {
+    try {
+      if (on) { tg.disableVerticalSwipes(); if (!tg.isFullscreen) tg.requestFullscreen(); }
+      else { tg.enableVerticalSwipes(); if (tg.isFullscreen) tg.exitFullscreen(); }
+    } catch (e) {}
+  }
+  layoutFs();
+}
+$("pfs").onclick = () => setFs(true);
+$("fsx").onclick = () => setFs(false);
+addEventListener("resize", layoutFs);
+if (tg && tg.onEvent) {
+  tg.onEvent("fullscreenChanged", () => { tg.isFullscreen ? layoutFs() : setFs(false); });
+  tg.onEvent("safeAreaChanged", layoutFs);
+  tg.onEvent("contentSafeAreaChanged", layoutFs);
+}
 $("pext").onclick = () => { if (!extUrl) return; tg ? tg.openLink(extUrl) : window.open(extUrl, "_blank"); };
 
 // ======================= SAVED / MORE =======================
