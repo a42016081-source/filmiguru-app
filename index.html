@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>FilmiGuru</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#0d0c12;--card:#1c1b25;--card2:#262533;--text:#f2f0f7;--mut:#a7a3b8;--acc:#ffc857;--danger:#ff6b6b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{padding:0 14px calc(24px + env(safe-area-inset-bottom))}
+h1{margin:18px 0 2px;font-size:26px;color:var(--acc)}
+.sub{color:var(--mut);margin:0 0 14px}
+.search{display:flex;gap:8px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5}
+.search input{flex:1;background:var(--card);border:0;border-radius:24px;padding:13px 18px;color:var(--text);font-size:16px;outline:none}
+.search button{background:var(--acc);border:0;border-radius:24px;padding:0 18px;font-weight:700;font-size:15px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:6px 0 12px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;background:var(--card);color:var(--text);border:0;border-radius:20px;padding:9px 15px;font-size:14px}
+.chip.on{background:var(--acc);color:#1a1400;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media(min-width:520px){.grid{grid-template-columns:repeat(4,1fr)}}
+.item{background:var(--card);border-radius:12px;overflow:hidden;cursor:pointer}
+.item .ph{aspect-ratio:2/3;background:var(--card2) center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:12px;padding:6px;text-align:center}
+.item .t{padding:7px 8px 9px;font-size:12.5px;line-height:1.25}
+.item .t small{display:block;color:var(--mut);margin-top:2px}
+.msg{color:var(--mut);text-align:center;padding:30px 0}
+.hero{display:flex;gap:14px;margin-top:14px}
+.hero .ph{width:34%;max-width:150px;aspect-ratio:2/3;border-radius:12px;background:var(--card2) center/cover no-repeat;flex:none}
+.hero h2{margin:0 0 6px;font-size:20px}
+.meta{color:var(--mut);font-size:13px;line-height:1.5}
+.badge{display:inline-block;background:var(--card2);border-radius:6px;padding:2px 7px;margin:0 6px 6px 0;font-size:12px;color:var(--text)}
+.plot{margin:14px 0;line-height:1.5;color:#d8d5e3;font-size:14.5px}
+.btn{display:block;width:100%;background:var(--acc);color:#1a1400;border:0;border-radius:14px;padding:14px;font-size:16px;font-weight:800;margin:10px 0}
+.btn.alt{background:var(--card);color:var(--text);font-weight:600}
+.seasons{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px}
+.eps{display:flex;flex-direction:column;gap:8px}
+.ep{background:var(--card);border:0;color:var(--text);border-radius:10px;padding:12px;text-align:left;font-size:14px;display:flex;justify-content:space-between;gap:10px}
+.ep span{color:var(--mut);font-size:12px;flex:none}
+#player{position:fixed;inset:0;background:#000;z-index:50;display:none;flex-direction:column}
+#player.on{display:flex}
+#pbar{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;gap:10px}
+#pbar b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pbar button{background:var(--card);color:var(--text);border:0;border-radius:10px;padding:8px 12px;font-size:13px;flex:none}
+#pframe{flex:1;border:0;width:100%;background:#000}
+#pvid{flex:1;width:100%;background:#000}
+#pnote{padding:8px 14px 14px;color:var(--mut);font-size:12.5px}
+#ad-slot{margin-top:18px;display:flex;justify-content:center;overflow:hidden}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+
+<div id="home">
+  <h1>FilmiGuru</h1>
+  <p class="sub">Cinema ka apna adda</p>
+  <form class="search" id="sform"><input id="q" type="search" placeholder="Movie, series, year…" enterkeyhint="search" autocomplete="off"><button>Search</button></form>
+  <div class="chips" id="chips"></div>
+  <div id="list"></div>
+</div>
+
+<div id="detail" class="hidden"></div>
+
+<div id="ad-slot"></div>
+
+<div id="player">
+  <div id="pbar"><b id="ptitle"></b><span style="display:flex;gap:8px"><button id="pext">Browser me kholo</button><button id="pclose">Close</button></span></div>
+  <iframe id="pframe" class="hidden" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="origin"></iframe>
+  <video id="pvid" class="hidden" controls playsinline></video>
+  <div id="pnote">Agar video nahi chale to "Browser me kholo" dabao.</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.8/hls.min.js"></script>
+<script>
+// ================= CONFIG =================
+const API = "https://filmiguru-api.s92394539.workers.dev";
+// Adsterra (ya kisi bhi network) ka banner/native code yahan paste karo (<script> samet). Khaali = koi ad nahi.
+const ADS_HTML = ``;
+
+// Category list: key, label, genre match (null = sab) ya rating rule
+const CATS = [
+  ["all","🎬 Sab"],["top","🏆 Top Rated"],["action","💥 Action"],["adventure","🧭 Adventure"],
+  ["animation","🧸 Animation"],["comedy","😂 Comedy"],["crime","🕵️ Crime"],["drama","🎭 Drama"],
+  ["family","👨‍👩‍👧 Family"],["fantasy","🧙 Fantasy"],["horror","👻 Horror"],["mystery","🕯 Mystery"],
+  ["romance","❤️ Romance"],["sci-fi","🚀 Sci-Fi"],["thriller","😱 Thriller"],["war","🪖 War"]
+];
+const IDS = ["tt0111161","tt0068646","tt0071562","tt0468569","tt0050083","tt0108052","tt0167260","tt0110912","tt0060196","tt0120737","tt0109830","tt0137523","tt1375666","tt0167261","tt0080684","tt0133093","tt0099685","tt0073486","tt0114369","tt0038650","tt0816692","tt0245429","tt0114709","tt0110357","tt0076759","tt0103064","tt0090605","tt0078748","tt0082971","tt0172495","tt0482571","tt0253474","tt0120689","tt0102926","tt0047478","tt0034583","tt0054215","tt0081505","tt2380307","tt0119698","tt0211915","tt0112573","tt1853728","tt0361748","tt0075314","tt0118799","tt0407887","tt0095327","tt1675434","tt2582802","tt0993846","tt0364569","tt0114814","tt0120815","tt0047396","tt0372784","tt1345836","tt4154796","tt0848228","tt0910970","tt0435761","tt2096673","tt0266543","tt0317248","tt0338013","tt0209144","tt0073707","tt0112870","tt0169102","tt1187043","tt5074352","tt0986264","tt2338151","tt8178634","tt4849438","tt7838252","tt10698680","tt4430212","tt2395469"];
+
+// ================= helpers =================
+const tg = window.Telegram && Telegram.WebApp;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const okPoster = (p) => p && p !== "N/A" ? p : "";
+async function api(path) {
+  const r = await fetch(API + path);
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  return r.json();
+}
+function lsGet(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } }
+function lsSet(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+
+let catalog = [];     // full title objects
+let cat = "all";
+let view = "home";    // home | detail | player
+let lastHomeScroll = 0;
+
+if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor("#0d0c12"); tg.setBackgroundColor("#0d0c12"); } catch(e){} }
+
+// ================= ads =================
+(function injectAd(){
+  if (!ADS_HTML.trim()) return;
+  const box = $("ad-slot");
+  const tmp = document.createElement("div");
+  tmp.innerHTML = ADS_HTML;
+  tmp.querySelectorAll("script").forEach((old) => {
+    const s = document.createElement("script");
+    for (const a of old.attributes) s.setAttribute(a.name, a.value);
+    s.text = old.text;
+    old.replaceWith(s);
+  });
+  while (tmp.firstChild) box.appendChild(tmp.firstChild);
+})();
+
+// ================= home =================
+function card(it) {
+  const p = okPoster(it.poster);
+  const sub = [it.year, it.imdb_rating && it.imdb_rating !== "N/A" ? "⭐ " + it.imdb_rating : ""].filter(Boolean).join(" • ");
+  return `<div class="item" data-id="${esc(it.imdb_id)}"><div class="ph" style="${p ? `background-image:url('${esc(p)}')` : ""}">${p ? "" : esc(it.title)}</div><div class="t">${esc(it.title)}<small>${esc(sub)}</small></div></div>`;
+}
+function showGrid(items, emptyText) {
+  $("list").innerHTML = items.length ? `<div class="grid">${items.map(card).join("")}</div>` : `<div class="msg">${esc(emptyText)}</div>`;
+}
+function matchCat(t) {
+  if (cat === "all") return true;
+  if (cat === "top") return parseFloat(t.imdb_rating) >= 8;
+  return (t.genre || "").toLowerCase().includes(cat);
+}
+function renderCatalog(loading) {
+  const items = catalog.filter(matchCat).sort((a,b) => (parseFloat(b.imdb_rating)||0) - (parseFloat(a.imdb_rating)||0));
+  showGrid(items, loading ? "⏳ Load ho raha hai…" : "Is category me abhi kuch nahi mila.");
+}
+function renderChips() {
+  $("chips").innerHTML = CATS.map(([k,l]) => `<button class="chip ${k===cat?"on":""}" data-cat="${k}">${esc(l)}</button>`).join("");
+}
+async function loadCatalog() {
+  const cached = lsGet("fg_catalog_v1");
+  if (cached && Date.now() - cached.t < 24*3600*1000 && cached.items.length) {
+    catalog = cached.items; renderCatalog(false); return;
+  }
+  let idx = 0, done = 0;
+  async function worker() {
+    while (idx < IDS.length) {
+      const id = IDS[idx++];
+      try { const t = await api("/v1/title/" + id); if (t && t.title) catalog.push(t); } catch(e) {}
+      done++;
+      if (done % 6 === 0 && view === "home" && !$("q").value) renderCatalog(done < IDS.length);
+    }
+  }
+  await Promise.all(Array.from({length: 6}, worker));
+  if (catalog.length) lsSet("fg_catalog_v1", {t: Date.now(), items: catalog});
+  if (!$("q").value) renderCatalog(false);
+  if (!catalog.length) $("list").innerHTML = `<div class="msg">❌ Movies load nahi hui. Internet check karo ya baad me try karo.</div>`;
+}
+async function doSearch(q) {
+  $("list").innerHTML = `<div class="msg">🔍 Dhundh raha hu…</div>`;
+  try {
+    const d = await api("/v1/search?q=" + encodeURIComponent(q));
+    showGrid(d.results || [], "Kuch nahi mila. Spelling check karo.");
+  } catch(e) { $("list").innerHTML = `<div class="msg">❌ Search fail hua. Dobara try karo.</div>`; }
+}
+
+$("chips").addEventListener("click", (e) => {
+  const b = e.target.closest(".chip"); if (!b) return;
+  cat = b.dataset.cat; $("q").value = ""; renderChips(); renderCatalog(false);
+});
+$("sform").addEventListener("submit", (e) => {
+  e.preventDefault(); const q = $("q").value.trim();
+  $("q").blur();
+  if (q.length < 2) { renderCatalog(false); return; }
+  doSearch(q);
+});
+$("list").addEventListener("click", (e) => {
+  const it = e.target.closest(".item"); if (it) openTitle(it.dataset.id);
+});
+
+// ================= detail =================
+let cur = null, curSeason = 1;
+async function openTitle(id) {
+  lastHomeScroll = window.scrollY;
+  setView("detail");
+  const box = $("detail");
+  box.innerHTML = `<div class="msg">⏳ Load ho raha hai…</div>`;
+  window.scrollTo(0, 0);
+  try {
+    cur = await api("/v1/title/" + id);
+  } catch(e) { box.innerHTML = `<div class="msg">❌ Details nahi mili.</div>`; return; }
+  const t = cur, p = okPoster(t.poster);
+  const badges = [t.year, t.rated, t.runtime, t.imdb_rating && t.imdb_rating !== "N/A" ? "⭐ " + t.imdb_rating : ""].filter((x) => x && x !== "N/A");
+  box.innerHTML = `
+    <div class="hero"><div class="ph" style="${p ? `background-image:url('${esc(p)}')` : ""}"></div>
+      <div><h2>${esc(t.title)}</h2>${badges.map((b) => `<span class="badge">${esc(b)}</span>`).join("")}
+      <div class="meta">${esc(t.genre || "")}<br>${t.actors && t.actors !== "N/A" ? "🎭 " + esc(t.actors) : ""}</div></div></div>
+    <p class="plot">${esc(t.plot && t.plot !== "N/A" ? t.plot : "")}</p>
+    ${t.type === "series" ? `<div id="sbox"></div>` : `<button class="btn" id="playbtn">▶ Play</button>`}
+    <button class="btn alt" id="shbtn">📤 Share</button>`;
+  if (t.type === "series") renderSeasons();
+  else $("playbtn").onclick = () => play(0, 0);
+  $("shbtn").onclick = () => {
+    const link = "https://www.imdb.com/title/" + t.imdb_id + "/";
+    if (tg) tg.openTelegramLink("https://t.me/share/url?url=" + encodeURIComponent(link) + "&text=" + encodeURIComponent(t.title));
+    else window.open(link, "_blank");
+  };
+}
+function renderSeasons() {
+  const n = parseInt(cur.total_seasons) || 1;
+  $("sbox").innerHTML = `<div class="seasons">${Array.from({length:n},(_,i)=>`<button class="chip ${i+1===curSeason?"on":""}" data-s="${i+1}">Season ${i+1}</button>`).join("")}</div><div class="eps" id="eps"></div>`;
+  $("sbox").querySelector(".seasons").onclick = (e) => {
+    const b = e.target.closest(".chip"); if (!b) return;
+    curSeason = +b.dataset.s; renderSeasons();
+  };
+  loadEpisodes();
+}
+async function loadEpisodes() {
+  const eps = $("eps"); eps.innerHTML = `<div class="msg">⏳ Episodes…</div>`;
+  try {
+    const d = await api(`/v1/title/${cur.imdb_id}/episodes?season=${curSeason}`);
+    eps.innerHTML = (d.episodes || []).map((x) => `<button class="ep" data-e="${x.episode}">▶ E${x.episode}. ${esc(x.title)}<span>${x.rating && x.rating !== "N/A" ? "⭐ " + esc(x.rating) : ""}</span></button>`).join("") || `<div class="msg">Episodes nahi mile.</div>`;
+    eps.onclick = (e) => { const b = e.target.closest(".ep"); if (b) play(curSeason, +b.dataset.e); };
+  } catch(e) { eps.innerHTML = `<div class="msg">❌ Episodes load nahi hue.</div>`; }
+}
+
+// ================= player =================
+let hls = null, extUrl = "";
+async function play(season, episode) {
+  if (!cur.tmdb_id) { alert("Is title ke liye player available nahi hai."); return; }
+  let p;
+  try {
+    p = cur.type === "series" ? await api(`/v1/play/tv/${cur.tmdb_id}/${season}/${episode}`) : await api(`/v1/play/movie/${cur.tmdb_id}`);
+  } catch(e) { alert("Player link nahi mila. Thodi der baad try karo."); return; }
+  const title = cur.title + (cur.type === "series" ? ` • S${season}E${episode}` : "");
+  $("ptitle").textContent = title;
+  const frame = $("pframe"), vid = $("pvid");
+  frame.classList.add("hidden"); vid.classList.add("hidden");
+  frame.src = "about:blank"; vid.removeAttribute("src");
+  if (hls) { hls.destroy(); hls = null; }
+  extUrl = p.embed_url || p.stream_url || "";
+  if (p.stream_url) {
+    vid.classList.remove("hidden");
+    if (/mpegurl|m3u8/i.test((p.mime_type || "") + p.stream_url) && window.Hls && Hls.isSupported()) {
+      hls = new Hls(); hls.loadSource(p.stream_url); hls.attachMedia(vid);
+    } else vid.src = p.stream_url;
+    vid.play().catch(() => {});
+  } else if (p.embed_url) {
+    frame.classList.remove("hidden"); frame.src = p.embed_url;
+  } else { alert("Player source nahi mila."); return; }
+  $("player").classList.add("on");
+  setView("player");
+}
+function closePlayer() {
+  $("player").classList.remove("on");
+  $("pframe").src = "about:blank";
+  const v = $("pvid"); v.pause(); v.removeAttribute("src");
+  if (hls) { hls.destroy(); hls = null; }
+  setView("detail");
+}
+$("pclose").onclick = closePlayer;
+$("pext").onclick = () => { if (!extUrl) return; if (tg) tg.openLink(extUrl); else window.open(extUrl, "_blank"); };
+
+// ================= navigation =================
+function setView(v) {
+  view = v;
+  $("home").classList.toggle("hidden", v !== "home");
+  $("detail").classList.toggle("hidden", v === "home");
+  if (tg) { v === "home" ? tg.BackButton.hide() : tg.BackButton.show(); }
+  if (v === "home") window.scrollTo(0, lastHomeScroll);
+}
+function back() {
+  if (view === "player") closePlayer();
+  else if (view === "detail") setView("home");
+}
+if (tg) tg.BackButton.onClick(back);
+window.addEventListener("popstate", back);
+
+renderChips();
+renderCatalog(true);
+loadCatalog();
+</script>
+</body>
+</html>
