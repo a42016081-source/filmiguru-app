@@ -160,6 +160,60 @@ nav svg{width:22px;height:22px;fill:currentColor}
 .stats b{display:block;font-size:22px;color:var(--gold)}
 .stats small{color:var(--muted);font-size:12px}
 
+/* ---------- login ---------- */
+#login{position:fixed;inset:0;z-index:100;background:#05050a;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#login .blob{position:fixed;border-radius:50%;filter:blur(70px);opacity:.5;animation:flt 14s ease-in-out infinite;pointer-events:none}
+#login .b1{width:300px;height:300px;background:#ff9f43;top:-90px;left:-80px}
+#login .b2{width:340px;height:340px;background:#e23744;bottom:-120px;right:-100px;animation-delay:-5s}
+#login .b3{width:220px;height:220px;background:#7b5cff;top:42%;left:55%;animation-delay:-9s;opacity:.32}
+@keyframes flt{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(30px,-40px) scale(1.15)}}
+.lw{position:relative;z-index:2;max-width:440px;margin:0 auto;padding:calc(34px + env(safe-area-inset-top)) 18px calc(34px + env(safe-area-inset-bottom))}
+.lbrand{text-align:center}
+.lbrand .mark{width:76px;height:76px;margin:0 auto 14px;border-radius:25px;background:var(--grad);display:flex;align-items:center;justify-content:center;font-size:36px;box-shadow:0 16px 44px rgba(255,159,67,.45);animation:pop .8s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{from{transform:scale(.3) rotate(-25deg);opacity:0}to{transform:none;opacity:1}}
+.lbrand h1{margin:0;font-size:32px;font-weight:800;letter-spacing:-.8px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lbrand p{margin:6px 0 0;color:#b9b9cc;font-size:14px}
+.lcard{margin-top:24px;padding:20px 16px 18px;border-radius:28px;background:rgba(22,22,32,.6);border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(26px) saturate(1.4);-webkit-backdrop-filter:blur(26px) saturate(1.4);box-shadow:0 24px 60px rgba(0,0,0,.5);animation:fade .6s ease}
+.lcard h2{margin:0 0 4px;font-size:19px;font-weight:700}
+.lcard .sub{color:var(--muted);font-size:13px;margin-bottom:16px}
+.lkey{display:flex;align-items:center;gap:10px;background:rgba(0,0,0,.38);border:1.5px solid var(--line);border-radius:18px;height:58px;padding:0 8px 0 16px;transition:border .2s,box-shadow .2s}
+.lkey:focus-within{border-color:var(--gold);box-shadow:0 0 0 4px rgba(255,200,87,.13)}
+.lkey input{flex:1;min-width:0;background:none;border:0;outline:0;color:#fff;font-size:17px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase}
+.lkey input::placeholder{color:#5c5c70;font-weight:500;letter-spacing:1px}
+.lkey button{background:rgba(255,255,255,.08);border:0;color:#d9d9e8;border-radius:12px;height:40px;padding:0 12px;font-size:12px;font-weight:600}
+.lerr{min-height:20px;margin:10px 4px 0;color:#ff7a7a;font-size:13px;line-height:1.4}
+.lbtn{width:100%;height:54px;margin-top:8px;border:0;border-radius:27px;background:var(--grad);color:#2a1800;font-size:16px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 12px 30px rgba(255,159,67,.4)}
+.lbtn[disabled]{opacity:.7}
+.lbtn .sp{width:18px;height:18px;border:2.5px solid #2a180055;border-top-color:#2a1800;border-radius:50%;animation:sp .7s linear infinite}
+.shake{animation:shk .45s}
+@keyframes shk{20%{transform:translateX(-9px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(4px)}}
+.lsec{margin:26px 4px 12px;display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px}
+.lsec::after{content:"";flex:1;height:1px;background:var(--line)}
+.plans{display:flex;gap:12px;overflow-x:auto;padding:12px 4px 10px;margin:0 -18px;padding-left:22px;padding-right:22px;scroll-snap-type:x mandatory;scrollbar-width:none}
+.plans::-webkit-scrollbar{display:none}
+.plan{flex:none;width:158px;scroll-snap-align:center;position:relative;background:rgba(22,22,32,.7);border:1px solid var(--line);border-radius:22px;padding:18px 14px 14px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.plan.hot{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 14px 34px rgba(255,200,87,.2)}
+.plan .tg{position:absolute;top:-10px;left:50%;transform:translateX(-50%);font-size:9.5px;font-weight:800;padding:3px 10px;border-radius:9px;background:var(--grad);color:#2a1800;white-space:nowrap}
+.plan .pn{font-size:13px;color:#cfcfe0;font-weight:600}
+.plan .pr{font-size:30px;font-weight:800;margin:4px 0 2px;letter-spacing:-1px}
+.plan .pr small{font-size:15px;font-weight:600;color:var(--gold);margin-right:2px}
+.plan ul{list-style:none;padding:0;margin:10px 0 12px;font-size:12px;color:var(--muted);line-height:1.9}
+.plan ul li::before{content:"✓ ";color:var(--gold);font-weight:800}
+.plan .bb{width:100%;height:38px;border-radius:19px;border:1px solid rgba(255,200,87,.5);background:rgba(255,200,87,.1);color:var(--gold);font-weight:700;font-size:13px}
+.plan.hot .bb{background:var(--grad);color:#2a1800;border-color:transparent}
+.lfeat{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.lfeat div{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:16px;padding:12px;font-size:12.5px;color:#d6d6e6;line-height:1.35}
+.lfeat b{display:block;font-size:20px;margin-bottom:4px}
+.lnote{margin:14px 4px 0;color:var(--muted);font-size:12.5px;text-align:center;line-height:1.5}
+.lfoot{margin-top:22px;text-align:center;color:#7b7b92;font-size:12px}
+.lfoot a{color:var(--gold);font-weight:600;cursor:pointer}
+.mem{background:linear-gradient(135deg,rgba(255,200,87,.16),rgba(226,55,68,.12));border:1px solid rgba(255,200,87,.3);border-radius:20px;padding:16px}
+.mem .mrow{display:flex;align-items:center;justify-content:space-between;font-size:15px}
+.mem .okb{font-size:10px;font-weight:800;padding:3px 9px;border-radius:8px;background:#1fbf75;color:#04200f}
+.mem .mbar{height:6px;border-radius:3px;background:rgba(255,255,255,.12);margin:12px 0 8px;overflow:hidden}
+.mem .mbar i{display:block;height:100%;border-radius:3px;background:var(--grad)}
+.mem small{color:#d6d6e6;font-size:12.5px}
+
 /* ---------- toast ---------- */
 #toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:#fff;color:#111;font-weight:600;font-size:13px;padding:10px 18px;border-radius:22px;opacity:0;pointer-events:none;transition:all .3s;z-index:90;max-width:80%}
 #toast.on{opacity:1;transform:translate(-50%,0)}
@@ -188,6 +242,7 @@ nav svg{width:22px;height:22px;fill:currentColor}
 <div id="app"></div>
 <div id="ad-slot"></div>
 <div id="toast"></div>
+<div id="login" class="hidden"></div>
 
 <nav id="nav">
   <button data-tab="home"><svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>Home</button>
@@ -256,7 +311,8 @@ async function api(path) {
     let lastErr = "";
     for (let i = 0; i < 3; i++) {
       let r;
-      try { r = await fetch(API + path); } catch (e) { lastErr = "Network error"; await sleep(800); continue; }
+      try { r = await fetch(API + path, { headers: authHeaders() }); } catch (e) { lastErr = "Network error"; await sleep(800); continue; }
+      if (r.status === 401) { let d = "login"; try { d = (await r.json()).detail || "login"; } catch (e) {} forceLogin(d); throw new Error("Login zaroori hai"); }
       if (r.status === 429 || r.status >= 500) { lastErr = "HTTP " + r.status; await sleep(1500 * (i + 1)); continue; }
       if (!r.ok) throw new Error("HTTP " + r.status);
       const j = await r.json();
@@ -654,6 +710,7 @@ function renderSaved() {
 }
 function renderMore() {
   $("app").innerHTML = `<div class="page set"><h1>Settings</h1>
+    ${memberHtml()}
     <h3>Aapka Activity</h3>
     <div class="stats"><div><b>${store.watch().length}</b><small>Saved</small></div><div><b>${store.history().length}</b><small>Viewed</small></div><div><b>${store.cont().length}</b><small>Watching</small></div></div>
     <h3>Telegram Contact</h3>
@@ -665,9 +722,140 @@ function renderMore() {
   $("tgc").onclick = () => { const u = "https://t.me/" + OWNER_TELEGRAM; tg ? tg.openTelegramLink(u) : window.open(u, "_blank"); };
   $("apk").onclick = () => { tg ? tg.openLink(APK_URL) : window.open(APK_URL, "_blank"); };
   $("clr").onclick = () => { lsSet("fg_hist", []); lsSet("fg_queries", []); lsSet("fg_cont", []); hap("medium"); toast("History saaf ho gayi"); renderMore(); };
+  const lo = $("logout");
+  if (lo) lo.onclick = () => {
+    const go2 = () => { lsSet(AUTH_KEY, null); auth = null; hap("medium"); showLogin(""); };
+    if (tg && tg.showConfirm) tg.showConfirm("Logout karna hai? Dobara key daalni padegi.", (ok) => ok && go2()); else if (confirm("Logout karna hai?")) go2();
+  };
 }
 
-render();
+// ======================= KEY LOGIN =======================
+const AUTH_KEY = "fg_auth";
+let auth = ls(AUTH_KEY, null);
+let plansInfo = null;
+const LMSG = {
+  invalid: "❌ Key galat hai. Dobara check karo.",
+  expired: "⏳ Ye key expire ho chuki hai. Nayi key lo.",
+  revoked: "🚫 Ye key band kar di gayi hai.",
+  full: "👥 Is key ki user limit poori ho chuki hai.",
+  tgonly: "📲 Is app ko Telegram ke andar kholo.",
+  removed: "🚫 Is key se aapka access hata diya gaya.",
+  login: "",
+};
+function authHeaders() { return auth && auth.token ? { "X-Auth": auth.token } : {}; }
+function deviceId() {
+  let d = ls("fg_dev", null);
+  if (!d) { d = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(36).padStart(2, "0")).join(""); lsSet("fg_dev", d); }
+  return d;
+}
+function forceLogin(reason) {
+  if (!$("login").classList.contains("hidden")) return;
+  lsSet(AUTH_KEY, null); auth = null;
+  if ($("player").classList.contains("on")) closePlayer();
+  showLogin(LMSG[reason] !== undefined ? LMSG[reason] : "Dobara login karo.");
+}
+function memberHtml() {
+  if (!auth || !auth.token) return "";
+  const dl = auth.days_left, total = auth.days || 0;
+  const pct = dl == null || !total ? 100 : Math.max(4, Math.min(100, Math.round(dl / total * 100)));
+  const exp = auth.expires_at ? new Date(auth.expires_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "Lifetime";
+  return `<h3>Membership</h3><div class="mem"><div class="mrow"><b>👑 Premium${auth.plan ? " • " + esc(auth.plan) : ""}</b><span class="okb">ACTIVE</span></div><div class="mbar"><i style="width:${pct}%"></i></div><small>${dl == null ? "Lifetime access" : dl + " din bache"} • ${esc(exp)}</small><button class="obtn" id="logout" style="margin-top:12px;width:100%">Logout / Key badlo</button></div>`;
+}
+function buyPlan(p) {
+  const owner = (plansInfo && plansInfo.owner) || OWNER_TELEGRAM;
+  const text = p ? `Namaste! Mujhe FilmiGuru ${p.name} plan (₹${p.price}) ki key chahiye.` : "Namaste! Mujhe FilmiGuru ki key chahiye.";
+  const u = "https://t.me/" + owner + "?text=" + encodeURIComponent(text);
+  hap("medium");
+  tg ? tg.openTelegramLink(u) : window.open(u, "_blank");
+}
+const daysLabel = (d) => d >= 365 && d % 365 === 0 ? d / 365 + " saal" : d >= 30 && d % 30 === 0 ? d / 30 + " mahina" : d + " din";
+function showLogin(msg) {
+  clearInterval(heroTimer);
+  const L = $("login");
+  L.classList.remove("hidden");
+  document.body.style.overflow = "hidden";
+  if (tg) tg.BackButton.hide();
+  const plans = (plansInfo && plansInfo.plans) || [];
+  L.innerHTML = `<div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <div class="lw">
+    <div class="lbrand"><div class="mark">🎬</div><h1>FilmiGuru</h1><p>Premium cinema • Movies &amp; Web Series</p></div>
+    <div class="lcard" id="lcard">
+      <h2>Premium Access</h2><div class="sub">Apni key daalo aur sab kuch unlock karo</div>
+      <div class="lkey"><span>🔑</span><input id="lk" placeholder="FG-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="17"><button id="lpaste">PASTE</button></div>
+      <div class="lerr" id="lerr">${esc(msg || "")}</div>
+      <button class="lbtn" id="lgo"><span id="lgot">Unlock ▶</span></button>
+    </div>
+    ${plans.length ? `<div class="lsec">💰 Price List</div>
+    <div class="plans">${plans.map((p, i) => `<div class="plan ${p.tag ? "hot" : ""}">${p.tag ? `<div class="tg">${esc(p.tag)}</div>` : ""}<div class="pn">${esc(p.name)}</div><div class="pr"><small>₹</small>${esc(p.price)}</div><ul><li>${esc(daysLabel(p.days))} access</li><li>${esc(p.max_users)} user${p.max_users > 1 ? "s" : ""}</li><li>HD streaming</li></ul><button class="bb" data-p="${i}">Key kharido</button></div>`).join("")}</div>
+    ${plansInfo && plansInfo.note ? `<div class="lnote">💳 ${esc(plansInfo.note)}</div>` : ""}` : `<div class="lsec">Key nahi hai?</div><button class="lbtn" id="lbuy2" style="background:rgba(255,255,255,.08);color:#fff;box-shadow:none">Admin se key lo</button>`}
+    <div class="lfeat"><div><b>🔥</b>Live trending movies &amp; series</div><div><b>📺</b>Episodes &amp; seasons ek tap me</div><div><b>🎞️</b>Trailer + cast details</div><div><b>🔖</b>Watchlist &amp; continue watching</div></div>
+    <div class="lfoot">Help chahiye? <a id="lhelp">@${esc((plansInfo && plansInfo.owner) || OWNER_TELEGRAM)}</a></div>
+  </div>`;
+  const inp = $("lk");
+  inp.oninput = () => {
+    const r = inp.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 14);
+    inp.value = [r.slice(0, 2), r.slice(2, 6), r.slice(6, 10), r.slice(10, 14)].filter(Boolean).join("-");
+    $("lerr").textContent = "";
+  };
+  inp.onkeydown = (e) => { if (e.key === "Enter") doLogin(); };
+  $("lpaste").onclick = async () => { try { inp.value = await navigator.clipboard.readText(); inp.oninput(); } catch (e) { toast("Paste nahi hua, haath se daalo"); } };
+  $("lgo").onclick = doLogin;
+  $("lhelp").onclick = () => buyPlan(null);
+  const b2 = $("lbuy2"); if (b2) b2.onclick = () => buyPlan(null);
+  L.querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => buyPlan(plans[+b.dataset.p])));
+  if (!plans.length && !plansInfo) fetch(API + "/v1/plans").then((r) => r.json()).then((j) => { plansInfo = j; if (!$("login").classList.contains("hidden") && !$("lk").value) showLogin($("lerr").textContent); }).catch(() => {});
+}
+async function doLogin() {
+  const inp = $("lk"), err = $("lerr"), btn = $("lgo");
+  const key = inp.value.trim();
+  if (key.replace(/-/g, "").length < 14) { err.textContent = "Poori key daalo (FG-XXXX-XXXX-XXXX)"; $("lcard").classList.remove("shake"); void $("lcard").offsetWidth; $("lcard").classList.add("shake"); hap("medium"); return; }
+  btn.disabled = true; $("lgot").innerHTML = `<span class="sp"></span> Check ho raha hai…`; err.textContent = "";
+  try {
+    const r = await fetch(API + "/v1/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key, initData: tg ? tg.initData : "", device: deviceId() }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.detail || "login");
+    auth = { token: j.token, key: j.key, plan: j.plan, days: j.days, days_left: j.days_left, expires_at: j.expires_at, max_users: j.max_users };
+    lsSet(AUTH_KEY, auth);
+    $("lgot").textContent = "✓ Unlocked!"; hap("heavy");
+    try { tg && tg.HapticFeedback && tg.HapticFeedback.notificationOccurred("success"); } catch (e) {}
+    await sleep(650);
+    $("login").classList.add("hidden"); document.body.style.overflow = "";
+    toast("🎉 Welcome to FilmiGuru Premium!");
+    render(); window.scrollTo(0, 0);
+  } catch (e) {
+    const code = e.message;
+    err.textContent = LMSG[code] || (code === "Failed to fetch" ? "Network error. Dobara try karo." : "❌ " + code);
+    btn.disabled = false; $("lgot").textContent = "Unlock ▶";
+    $("lcard").classList.remove("shake"); void $("lcard").offsetWidth; $("lcard").classList.add("shake");
+    try { tg && tg.HapticFeedback && tg.HapticFeedback.notificationOccurred("error"); } catch (e2) {}
+  }
+}
+async function boot() {
+  let info = null;
+  try { const r = await fetch(API + "/v1/plans"); if (r.ok) info = await r.json(); } catch (e) {}
+  plansInfo = info;
+  const forced = /[?&]login=1/.test(location.search);
+  if (!info || !(info.auth_required || forced)) { render(); return; }     // login band hai ya purana worker -> pehle jaisa
+  if (auth && auth.token) {
+    try {
+      const r = await fetch(API + "/v1/auth/me", { headers: authHeaders() });
+      if (r.ok) {
+        const me = await r.json();
+        auth = { ...auth, plan: me.plan, days: me.days, days_left: me.days_left, expires_at: me.expires_at, max_users: me.max_users };
+        lsSet(AUTH_KEY, auth);
+        render();
+        if (me.days_left != null && me.days_left <= 3) setTimeout(() => toast(`⏳ Key ${me.days_left} din me expire hogi`), 1200);
+        return;
+      }
+      let d = "login"; try { d = (await r.json()).detail; } catch (e) {}
+      lsSet(AUTH_KEY, null); auth = null;
+      showLogin(LMSG[d] || "Dobara login karo."); return;
+    } catch (e) { render(); return; }  // network error: purana login chalne do
+  }
+  showLogin("");
+}
+
+boot();
 </script>
 </body>
 </html>
