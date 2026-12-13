@@ -781,7 +781,7 @@ function showLogin(msg) {
     <div class="lbrand"><div class="mark">🎬</div><h1>FilmiGuru</h1><p>Premium cinema • Movies &amp; Web Series</p></div>
     <div class="lcard" id="lcard">
       <h2>Premium Access</h2><div class="sub">Apni key daalo aur sab kuch unlock karo</div>
-      <div class="lkey"><span>🔑</span><input id="lk" placeholder="FG-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="17"><button id="lpaste">PASTE</button></div>
+      <div class="lkey"><span>🔑</span><input id="lk" placeholder="FG-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="lpaste">PASTE</button></div>
       <div class="lerr" id="lerr">${esc(msg || "")}</div>
       <button class="lbtn" id="lgo"><span id="lgot">Unlock ▶</span></button>
     </div>
@@ -798,7 +798,29 @@ function showLogin(msg) {
     $("lerr").textContent = "";
   };
   inp.onkeydown = (e) => { if (e.key === "Enter") doLogin(); };
-  $("lpaste").onclick = async () => { try { inp.value = await navigator.clipboard.readText(); inp.oninput(); } catch (e) { toast("Paste nahi hua, haath se daalo"); } };
+  // Clipboard se key nikaal kar input me daalo (poora message paste ho to bhi sirf FG-XXXX-XXXX-XXXX lega)
+  const setKey = (t) => {
+    t = String(t || "");
+    const m = t.toUpperCase().match(/FG[\s-]*[A-Z0-9]{4}[\s-]*[A-Z0-9]{4}[\s-]*[A-Z0-9]{4}/);
+    inp.value = m ? m[0] : t; inp.oninput();
+    if (!inp.value) toast("Clipboard me key nahi mili. Pehle key copy karo");
+  };
+  inp.addEventListener("paste", (e) => {           // haath se long-press paste
+    const t = (e.clipboardData || window.clipboardData || {}).getData ? e.clipboardData.getData("text") : "";
+    if (t) { e.preventDefault(); setKey(t); }
+  });
+  $("lpaste").onclick = async () => {
+    try {
+      if (window.FGNative && FGNative.getClipboard) return setKey(FGNative.getClipboard());         // APK
+      if (tg && tg.readTextFromClipboard && (!tg.isVersionAtLeast || tg.isVersionAtLeast("6.4"))) {  // Telegram Mini App
+        let done = false;
+        tg.readTextFromClipboard((t) => { done = true; t ? setKey(t) : toast("Clipboard khaali hai ya permission nahi di. Input me long-press karke Paste karo"); });
+        setTimeout(() => { if (!done) toast("Input me long-press karke Paste karo"); }, 4000);
+        return;
+      }
+      setKey(await navigator.clipboard.readText());                                                  // browser
+    } catch (e) { toast("Input me long-press karke Paste karo"); }
+  };
   $("lgo").onclick = doLogin;
   $("lhelp").onclick = () => buyPlan(null);
   const b2 = $("lbuy2"); if (b2) b2.onclick = () => buyPlan(null);
