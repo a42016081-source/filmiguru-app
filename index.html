@@ -252,7 +252,7 @@ nav svg{width:22px;height:22px;fill:currentColor}
 </nav>
 
 <div id="player">
-  <div id="pbar"><b id="ptitle"></b><span><button id="pnext" class="hidden">⏭ Next</button><button id="pfs">⛶ Full</button><button id="pclose">✕ Close</button></span></div>
+  <div id="pbar"><b id="ptitle"></b><span><button id="psrv" class="hidden">🔁 Server</button><button id="pnext" class="hidden">⏭ Next</button><button id="pfs">⛶ Full</button><button id="pclose">✕ Close</button></span></div>
   <button id="fsx">✕ Exit full</button>
   <iframe id="pframe" class="hidden" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe>
   <video id="pvid" class="hidden" controls playsinline></video>
@@ -270,6 +270,7 @@ const TRENDING_Q = ["avengers","batman","spider man","fast furious","mission imp
 const SERIES_Q = ["panchayat","mirzapur","money heist","breaking bad","stranger things","sacred games"];
 const MORE_Q = ["dhoom","kgf","pushpa","3 idiots","dangal","john wick"];
 const GENRES = {
+  "Hindi":[],"English":[],"South":[],
   "Action":["john wick","die hard","mad max","the raid"],
   "Comedy":["hera pheri","golmaal","hangover","andaz apna apna"],
   "Romance":["titanic","jab we met","yeh jawaani hai deewani","notebook"],
@@ -280,6 +281,8 @@ const GENRES = {
   "South":["rrr","kgf","pushpa","baahubali"]
 };
 const SUGGEST = ["Avengers","Panchayat","KGF","Money Heist","Dark","Oppenheimer"];
+// Language / type filter: worker ke /v1/trending?kind=... se live list
+const DISC = { "Hindi": "hindi", "English": "english", "South": "south", "Anime": "anime" };
 // Live trending: worker ka /v1/trending (kind = movie | tv | hindi). Fail ho to keywords wala purana tareeka chalta hai.
 async function loadTrending(kind) {
   const d = await api("/v1/trending?kind=" + kind);
@@ -412,7 +415,7 @@ async function loadRow(queries, type) {
 }
 const pcard = (i, sub, badge, play) => `<div class="pc" data-id="${esc(i.imdb_id)}"><div class="im">${poster(i.poster)}${badge ? `<div class="badge">${esc(badge)}</div>` : ""}${play ? `<div class="pl">▶</div>` : ""}</div><div class="t">${esc(i.title)}</div>${sub ? `<div class="s">${esc(sub)}</div>` : ""}</div>`;
 const skRow = () => `<div class="row">${Array(4).fill(`<div class="pc sk-c"><div class="im sk"></div><div class="sk" style="height:12px;margin-top:10px;width:90%;border-radius:6px"></div></div>`).join("")}</div>`;
-function rowHtml(list, big) { return list && list.length ? `<div class="row ${big ? "big" : ""}">${list.map((i) => pcard(i, i.year, i.type === "series" ? "SERIES" : "")).join("")}</div>` : skRow(); }
+function rowHtml(list, big) { return list && list.length ? `<div class="row ${big ? "big" : ""}">${list.map((i) => pcard(i, i.year, i.type === "series" ? "SERIES" : (i.hindi ? "HINDI" : ""))).join("")}</div>` : skRow(); }
 
 function renderHome() {
   const cont = store.cont(), hist = store.history();
@@ -421,6 +424,7 @@ function renderHome() {
   const g = genre ? genreRows[genre] : null;
   $("app").innerHTML = `
     <div class="top"><div class="logo">FilmiGuru<small>Cinema ka apna adda</small></div><button class="iconbtn" id="topsearch">🔍</button></div>
+    ${expBanner()}
     <div class="hero">
       ${hero.length ? `<div class="pager" id="pager">${hero.map((h) => `<div class="slide" data-id="${esc(h.imdb_id)}"><img class="bg" src="${esc(h.poster)}" referrerpolicy="no-referrer" alt=""><div class="shade"></div><img class="front" src="${esc(h.poster)}" referrerpolicy="no-referrer" alt=""><div class="info"><h2>${esc(h.title)}</h2><div class="sub">${esc(h.year)} • ${h.type === "series" ? "Web Series" : "Movie"}</div><div class="cta"><button class="pbtn">▶ Dekho</button><button class="gbtn2">Details</button></div></div></div>`).join("")}</div>
       <div class="dots" id="dots">${hero.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div>` : `<div class="sk" style="height:430px;border-radius:0"></div>`}
@@ -437,8 +441,9 @@ function renderHome() {
   $("gosearch").onclick = () => setTab("search");
   $("topsearch").onclick = () => setTab("search");
   $("app").onclick = (e) => {
+    if (e.target.closest("[data-renew]")) { const u = "https://t.me/" + OWNER_TELEGRAM + "?text=" + encodeURIComponent("Namaste! Mujhe FilmiGuru key renew karni hai."); tg ? tg.openTelegramLink(u) : window.open(u, "_blank"); return; }
     const gc = e.target.closest("[data-g]");
-    if (gc) { hap(); genre = gc.dataset.g; if (genre && !genreRows[genre]) { renderHome(); loadRow(GENRES[genre]).then((l) => { genreRows[genre] = l; if (tab === "home" && !stack.length) { const y = window.scrollY; renderHome(); window.scrollTo(0, y); } }); return; } const y = window.scrollY; renderHome(); window.scrollTo(0, y); return; }
+    if (gc) { hap(); genre = gc.dataset.g; if (genre && !genreRows[genre]) { renderHome(); (DISC[genre] ? loadTrending(DISC[genre]).catch(() => []) : loadRow(GENRES[genre])).then((l) => { genreRows[genre] = l; if (tab === "home" && !stack.length) { const y = window.scrollY; renderHome(); window.scrollTo(0, y); } }); return; } const y = window.scrollY; renderHome(); window.scrollTo(0, y); return; }
     const c = e.target.closest("[data-id]"); if (c) go({ t: "details", id: c.dataset.id });
   };
   const pager = $("pager");
@@ -477,6 +482,15 @@ async function fetchRows() {
   refresh();
 }
 
+function expBanner() {
+  if (!auth || !auth.token || auth.days_left == null || auth.days_left > 3) return "";
+  return `<div style="margin:12px 16px 0;padding:12px 14px;border-radius:14px;background:rgba(255,107,107,.12);border:1px solid rgba(255,107,107,.4);display:flex;align-items:center;gap:10px"><div style="flex:1;font-size:13px">⏳ <b>Key ${auth.days_left > 0 ? auth.days_left + " din me" : "aaj"} expire hogi</b></div><button class="obtn" data-renew="1" style="padding:8px 14px">Renew</button></div>`;
+}
+async function sendRequest(text) {
+  text = (text || "").trim(); if (!text) return;
+  try { await api("/v1/request?q=" + encodeURIComponent(text)); hap("medium"); toast("Request bhej di ✅"); }
+  catch (e) { toast("Request nahi gayi: " + e.message); }
+}
 // ======================= SEARCH =======================
 const S = { q: "", items: [], total: 0, page: 1, live: [], submitted: false, loading: false, error: "", t: 0 };
 function renderSearch() {
@@ -509,18 +523,23 @@ function paintSearch() {
   if (S.loading) h += `<div class="bar"></div>`;
   const recent = store.queries().filter((x) => !t || x.toLowerCase().includes(t.toLowerCase()));
   if (!S.submitted && !S.items.length && t && S.live.length) {
-    h += `<div class="h2">Suggestions</div>` + S.live.map((i) => `<div class="li" data-id="${esc(i.imdb_id)}"><div class="p" style="width:46px;height:66px">${poster(i.poster)}</div><div class="i"><div class="n">${esc(i.title)}</div><div class="m">${esc(i.year)} • ${i.type === "series" ? "Web Series" : "Movie"}</div></div><span class="muted">↗</span></div>`).join("");
+    h += `<div class="h2">Suggestions</div>` + S.live.map((i) => `<div class="li" data-id="${esc(i.imdb_id)}"><div class="p" style="width:46px;height:66px">${poster(i.poster)}</div><div class="i"><div class="n">${esc(i.title)}</div><div class="m">${esc(i.year)} • ${i.type === "series" ? "Web Series" : "Movie"}${i.hindi ? " • 🇮🇳 Hindi" : ""}</div></div><span class="muted">↗</span></div>`).join("");
   } else if (!S.items.length && !S.loading) {
+    if (!t) h += `<div class="h2">Filter</div><div class="chips" style="padding:0;flex-wrap:wrap">${Object.keys(DISC).map((k) => `<button class="chip" data-f="${esc(k)}">${esc(k)}</button>`).join("")}</div>`;
     if (!t) h += `<div class="h2">Popular searches</div><div class="chips" style="padding:0;flex-wrap:wrap">${SUGGEST.map((x) => `<button class="chip" data-q="${esc(x)}">${esc(x)}</button>`).join("")}</div>`;
     if (recent.length) h += `<div style="display:flex;align-items:center"><div class="h2" style="flex:1">Recent searches</div>${t ? "" : `<button class="ibtn" style="font-size:13px;color:var(--gold)" id="clrq">Clear all</button>`}</div>` +
       recent.map((x) => `<div class="li" data-q="${esc(x)}"><span class="muted">🕘</span><div class="i"><div class="n">${esc(x)}</div></div><button class="ibtn" data-del="${esc(x)}">✕</button></div>`).join("");
   } else if (S.items.length) {
-    h += `<div class="h2">${S.total} results</div><div class="grid">` + S.items.map((i) => pcard(i, i.year, i.type === "series" ? "SERIES" : "")).join("") + `</div>`;
+    h += `<div class="h2">${S.total} results</div><div class="grid">` + S.items.map((i) => pcard(i, i.year, i.type === "series" ? "SERIES" : (i.hindi ? "HINDI" : ""))).join("") + `</div>`;
     if (S.page * 10 < S.total) h += `<button class="obtn" style="width:100%;margin-top:16px" id="more">Aur dikhao</button>`;
   }
   if (S.submitted && !S.items.length && !S.loading && !S.error) h += `<div class="note" style="padding:30px 0;text-align:center">😕 Kuch nahi mila. Spelling check karo.</div>`;
+  if (S.submitted && !S.loading && S.page !== 99) h += `<button class="obtn" id="reqb" style="width:100%;margin-top:14px">📩 Nahi mili? "${esc(t)}" ki request bhejo</button>`;
   el.innerHTML = h;
   el.onclick = (e) => {
+    if (e.target.id === "reqb") return sendRequest(S.q);
+    const fc = e.target.closest("[data-f]");
+    if (fc) { hap(); S.q = fc.dataset.f; S.submitted = true; S.loading = true; S.items = []; S.error = ""; paintSearch(); loadTrending(DISC[fc.dataset.f]).then((l) => { S.items = l; S.total = l.length; S.page = 99; S.loading = false; paintSearch(); }).catch(() => { S.loading = false; S.error = "Load nahi hua"; paintSearch(); }); return; }
     const del = e.target.closest("[data-del]");
     if (del) { lsSet("fg_queries", store.queries().filter((x) => x !== del.dataset.del)); return paintSearch(); }
     if (e.target.id === "clrq") { lsSet("fg_queries", []); return paintSearch(); }
@@ -560,6 +579,7 @@ async function renderDetails(id) {
           <div class="meta2"><span class="pill2 r">⭐ ${esc(t.imdb_rating || "-")}</span><span class="pill2">${esc(t.year)}</span><span class="pill2">${esc(t.rated || "NR")}</span><span class="pill2">${esc(t.runtime || "-")}</span></div></div></div></div>
     <div class="acts"><button class="pbtn" id="playbtn">▶ Play</button><button class="obtn hidden" id="tbtn">🎬 Trailer</button><button class="obtn ${isSaved(t.imdb_id) ? "on" : ""}" id="wbtn">${isSaved(t.imdb_id) ? "✓ Saved" : "＋ Watchlist"}</button></div>
     <div id="dmsg" class="err" style="padding:0 16px"></div>
+    <div class="note" style="padding:0 16px 8px;font-size:12px">🔊 Audio/subtitle player par depend karta hai — player me audio ya CC option check karo.</div>
     ${genres.length ? `<div class="genres">${genres.map((g) => `<span>${esc(g)}</span>`).join("")}</div>` : ""}
     <div class="plot"><div class="clamp" id="plotc">${esc(plot)}</div>${plot.length > 180 ? `<a id="plotm">Aur padho ▾</a>` : ""}</div>
     <div class="crew"><b>Director:</b> ${esc(t.director || "-")}<br><b>Cast:</b> ${esc(t.actors || "-")}</div>
@@ -605,6 +625,7 @@ async function loadEps() {
 // ======================= PLAYER =======================
 let hls = null;
 let cur = { s: 0, e: 0 };
+let curProv = "";
 function openTrailer(key) {
   const fr = $("pframe"), vd = $("pvid");
   vd.pause(); vd.removeAttribute("src"); vd.classList.add("hidden");
@@ -612,7 +633,7 @@ function openTrailer(key) {
   fr.classList.remove("hidden");
   fr.src = "https://www.youtube.com/embed/" + key + "?autoplay=1&rel=0&playsinline=1";
   $("ptitle").textContent = curT.title + " • Trailer";
-  $("pnext").classList.add("hidden");
+  $("pnext").classList.add("hidden"); $("psrv").classList.add("hidden");
   $("player").classList.add("on");
   if (tg) tg.BackButton.show();
   hap("medium");
@@ -629,16 +650,17 @@ async function nextEp() {
     toast("Ye last episode tha");
   } catch (e) { toast("Agla episode nahi mila"); }
 }
-async function play(s, e) {
+async function play(s, e, src) {
   const t = curT;
   if (!t.tmdb_id) { $("dmsg") && ($("dmsg").textContent = "TMDB ID missing"); return; }
   $("dmsg") && ($("dmsg").textContent = "");
   hap("medium"); toast("Player load ho raha hai…");
   let p;
-  try { p = t.type === "series" ? await api(`/v1/play/tv/${t.tmdb_id}/${s}/${e}`) : await api(`/v1/play/movie/${t.tmdb_id}`); }
+  try { const qs = src ? "?src=" + src : "";
+    p = t.type === "series" ? await api(`/v1/play/tv/${t.tmdb_id}/${s}/${e}${qs}`) : await api(`/v1/play/movie/${t.tmdb_id}${qs}`); }
   catch (err) { $("dmsg") && ($("dmsg").textContent = "Play fail: " + err.message); return; }
   addContinue(t, s, e); addHistory(t);
-  cur = { s, e }; $("pnext").classList.toggle("hidden", t.type !== "series");
+  cur = { s, e }; curProv = p.provider || curProv; $("psrv").classList.toggle("hidden", p.player_type !== "embed"); $("pnext").classList.toggle("hidden", t.type !== "series");
   $("ptitle").textContent = t.title + (t.type === "series" ? ` • S${s}E${e}` : "");
   const fr = $("pframe"), vd = $("pvid");
   fr.classList.add("hidden"); vd.classList.add("hidden"); fr.src = "about:blank"; vd.removeAttribute("src");
@@ -660,6 +682,7 @@ function closePlayer() {
 }
 $("pclose").onclick = closePlayer;
 $("pnext").onclick = nextEp;
+$("psrv").onclick = () => { const n = curProv === "vumeto" ? "bingeapi" : "vumeto"; toast("Server badal rahe hain…"); play(cur.s, cur.e, n); };
 
 // ---------- full screen ----------
 const canTgFs = () => !!(tg && tg.isVersionAtLeast && tg.isVersionAtLeast("8.0"));
